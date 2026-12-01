@@ -148,6 +148,7 @@ export const commandNames = [
   '/remember',
   '/covenant',
   '/corpus',
+  '/orchestrate',
 ] as const;
 
 export type CommandName = (typeof commandNames)[number];

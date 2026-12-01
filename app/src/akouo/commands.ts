@@ -188,4 +188,12 @@ export const commandDefinitions: CommandDefinition[] = [
     executionOrder: ['Inventory disclosed lineage', 'Keep absent lineage unknown', 'Audit permission, labor, and jurisdiction', 'Map model and platform mediation'],
     outputSchema: 'schemas/command-output.schema.json',
   },
+  {
+    name: '/orchestrate',
+    label: 'Orchestrate',
+    description: 'Declare ears, passes, and direction to produce a bounded schedule without inferred influence.',
+    skillsCalled: ['akouo-router'],
+    executionOrder: ['Run router', 'Declare listening passes and dependencies', 'Emit bounded schedule without executing modes'],
+    outputSchema: 'schemas/command-output.schema.json',
+  },
 ];

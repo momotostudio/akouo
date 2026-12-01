@@ -1,6 +1,6 @@
 [project]
 name = "akouo-contract"
-version = "0.13.1"
+version = "0.13.2"
 description = "Packaged AKOÚŌ listening skills, routes, presets, and JSON contracts."
 readme = "README.md"
 requires-python = ">=3.10"

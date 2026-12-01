@@ -15,5 +15,6 @@
   {"name": "steady hum", "prompt": "a low-frequency hum with subtle modulation and a faint hiss", "input_type": "audio_file", "audio_inspection": true},
   {"name": "hum described", "prompt": "steady electrical hum and static under a drone", "input_type": "sound_prompt"},
   {"name": "only negations", "prompt": "no discernible speech, music or event", "input_type": "unknown"},
-  {"name": "negation beside content", "prompt": "no speech is audible; birds and wind in a forest", "input_type": "field_note"}
+  {"name": "negation beside content", "prompt": "no speech is audible; birds and wind in a forest", "input_type": "field_note"},
+  {"name": "sentence negation", "prompt": "No speech. Piano melody plays.", "input_type": "sound_prompt"}
 ]

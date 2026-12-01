@@ -83,14 +83,20 @@ def has_any_term(value: str, terms: Iterable[str]) -> bool:
     return any(f" {variant} " in normalized for term in terms for variant in _variants(_normalize(term)))
 
 
-def _rule_matches(rule: dict, text: str, input_type: str | None, command: str | None, said: str = "") -> bool:
+def _rule_matches(
+    rule: dict,
+    text: str,
+    input_type: str | None,
+    command: str | None,
+    *,
+    only_absences: bool = False,
+) -> bool:
     if command and command in (rule.get("commands") or []):
         return True
     if input_type and input_type in (rule.get("inputTypes") or []):
         return True
     # A text that negates everything it names mentions its terms without naming anything: the
     # term rules stay silent and the only-negations rule speaks.
-    only_absences = names_only_absences(said)
     if rule.get("when") == "only_negations" and only_absences:
         return True
     return bool(rule.get("terms")) and not only_absences and has_any_term(text, rule["terms"])
@@ -102,21 +108,47 @@ def _every_term() -> tuple[str, ...]:
     return tuple(term for rule in rules()["rules"] for term in rule.get("terms") or [])
 
 
+@lru_cache(maxsize=1)
+def _every_term_padded() -> tuple[str, ...]:
+    """Precomputed normalized whole-word needle variants for `_every_term()`."""
+    seen: list[str] = []
+    added: set[str] = set()
+    for term in _every_term():
+        for variant in _variants(_normalize(term)):
+            needle = f" {variant} "
+            if needle not in added:
+                added.add(needle)
+                seen.append(needle)
+    return tuple(seen)
+
+
 def names_only_absences(said: str) -> bool:
     """Whether a text negates everything it names ("no discernible speech, music or event")."""
     if not any(word in _NEGATORS for word in _normalize(said or "").split()):
         return False
-    return not has_any_term(_strip_negated(said), _every_term())
+    stripped = f" {_normalize(_strip_negated(said))} "
+    if not stripped.strip():
+        return True
+    return not any(needle in stripped for needle in _every_term_padded())
 
 
-def _scores(text: str, *, input_type: str | None, command: str | None, said: str = "") -> list[dict]:
+def _scores(
+    text: str,
+    *,
+    input_type: str | None,
+    command: str | None,
+    said: str = "",
+    only_absences: bool | None = None,
+) -> list[dict]:
     """`text` is what the term rules read; `said` is the person's or the account's own words,
     which the only-negations rule reads whole."""
     data = rules()
+    if only_absences is None:
+        only_absences = names_only_absences(said)
     scores = [{"mode": mode, "score": 0, "reasons": []} for mode in data["modes"]]
     by_mode = {item["mode"]: item for item in scores}
     for rule in data["rules"]:
-        if _rule_matches(rule, text, input_type, command, said) and rule["mode"] in by_mode:
+        if _rule_matches(rule, text, input_type, command, only_absences=only_absences) and rule["mode"] in by_mode:
             by_mode[rule["mode"]]["score"] += rule["weight"]
             by_mode[rule["mode"]]["reasons"].append(rule["reason"])
     return scores
@@ -224,31 +256,35 @@ def route(
 
 
 def _strip_negated(text: str) -> str:
-    """Drop the words a negator governs from a normalized text: up to four, or to the next clause,
-    and a list's last item after "or" ("no speech, music or event" leaves nothing)."""
-    out, skip, tail, after_or = [], 0, False, False
-    for word in _normalize(text).split():
-        if word in _NEGATORS:
-            skip, tail = 4, False
-            continue
-        if skip:
-            skip -= 1
-            if word in {"and", "but", "while", "though", "yet"}:
-                skip, tail = 0, False
-                out.append(word)
+    """Drop the words a negator governs within each sentence: up to four, or to the next clause,
+    and a list's last item after "or" ("no speech, music or event" leaves nothing). Sentence
+    boundaries (., !, ?, ;, :, newline) reset negation scope so "No speech. Piano melody plays."
+    keeps the second sentence intact."""
+    out: list[str] = []
+    for segment in re.split(r"[.!?;:\n]+", text or ""):
+        skip, tail, after_or = 0, False, False
+        for word in _normalize(segment).split():
+            if word in _NEGATORS:
+                skip, tail = 4, False
                 continue
-            tail, after_or = skip == 0, word == "or"
-            continue
-        if tail:
-            if after_or:
-                # The governed words ended on "or": this is the list's last item.
-                after_or, tail = False, False
+            if skip:
+                skip -= 1
+                if word in {"and", "but", "while", "though", "yet"}:
+                    skip, tail = 0, False
+                    out.append(word)
+                    continue
+                tail, after_or = skip == 0, word == "or"
                 continue
-            if word == "or":
-                after_or = True
-                continue
-            tail = False
-        out.append(word)
+            if tail:
+                if after_or:
+                    # The governed words ended on "or": this is the list's last item.
+                    after_or, tail = False, False
+                    continue
+                if word == "or":
+                    after_or = True
+                    continue
+                tail = False
+            out.append(word)
     return " ".join(out)
 
 
@@ -268,9 +304,15 @@ def route_account(
     """
     text = _strip_negated(account or "")
     only_absences = names_only_absences(account or "")
-    scores = _scores(text, input_type=None, command=command, said=account or "")
+    scores = _scores(text, input_type=None, command=command, said=account or "", only_absences=only_absences)
     scores.sort(key=lambda item: -item["score"])
     by_mode = {item["mode"]: item for item in scores}
+    has_account = bool((account or "").strip())
+    top_score = scores[0]["score"] if scores else 0
+    # Measure confidence before the vococentrism swap so a voice-dominated score that is
+    # overridden by a rival field mode downgrades from "high" to "medium" rather than collapsing
+    # into a guaranteed top <= second "low".
+    confidence = _confidence(scores, has_account)
     corrected = False
     if scores and scores[0]["mode"] == "voice-speech-listening" and command not in {"/voice"}:
         rival = next((item for item in scores[1:] if item["mode"] in _FIELD_MODES and item["score"] > 0), None)
@@ -281,7 +323,7 @@ def route_account(
             corrected = True
     primary, secondary, corrective = _roles(scores)
     heard_as = [kind for kind, mode in HEARD_AS.items() if by_mode.get(mode, {}).get("score", 0) > 0]
-    if has_any_term(text, SILENCE_TERMS) or (account or "").strip() and not text.strip():
+    if has_any_term(text, SILENCE_TERMS) or has_account and not text.strip():
         heard_as.append("silence")
     if only_absences:
         # Nothing was named but what is absent: the signal is to be inspected, and nothing is known.
@@ -290,11 +332,14 @@ def route_account(
         heard_as.append("generated")
     if not heard_as:
         heard_as.append("unknown")
-    confidence = _confidence(scores, bool((account or "").strip()))
     if corrected and confidence == "high":
         confidence = "medium"
     if only_absences:
         confidence = "low"
+    elif top_score <= 0:
+        # No router rule matched any term or command: leave confidence undetermined so callers
+        # (such as Oída's decider) can defer to an audio decision model or move on.
+        confidence = "undetermined"
     reasons = _reasoning(scores, (primary,))
     reasoning = f"The account reads as {', '.join(heard_as)}; {reasons[0]}"
     if corrected:

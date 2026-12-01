@@ -1,5 +1,23 @@
 # Changelog
 
+## akouo-contract 0.13.2 (app 0.9.3) — 2026-12-01
+
+- Hoisted `names_only_absences` / `namesOnlyAbsences` out of the per-rule loop
+  in both `akouo_contract.router` and `app/src/akouo/router.ts`, and cached
+  pre-normalized term needles in Python.
+- Sentence-aware negation stripping in both `_strip_negated` and `stripNegated`:
+  sentence boundaries (`.!?;:` and newlines) reset negation scope so a short
+  negation ("No speech. Piano melody plays.") no longer erases the next
+  sentence. Added a shared parity fixture case in `scripts/router-parity.mjs`.
+- Fixed two `route_account` confidence bugs: non-empty accounts with zero
+  matching rules now report `"undetermined"` (so downstream deciders defer to
+  an audio decision model rather than guessing on `"low"`), and vococentrism
+  correction now evaluates pre-swap confidence so `"high"` properly downgrades
+  to `"medium"` instead of collapsing into `"low"`.
+- Reference app and rules parity: added `corpus-listening` to
+  `routerRules.json` `corrective_modes` and wired `/orchestrate` into
+  `types.ts`, `commands.ts`, and `listener.ts`.
+
 ## akouo-contract 0.13.1 — 2026-11-14
 
 - Two readings in the router's rules, in both ports. Steady noise (hum, hiss,
