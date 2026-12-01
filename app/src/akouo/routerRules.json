@@ -25,7 +25,8 @@
     "transductive-media-listening",
     "accessibility-normative-listening",
     "forensic-archival-listening",
-    "acoulogical-object-listening"
+    "acoulogical-object-listening",
+    "corpus-listening"
   ],
   "rules": [
     {

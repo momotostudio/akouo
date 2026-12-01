@@ -41,13 +41,13 @@ export function runListeningCommand(request: ListeningRequest): CommandResult {
 
 function createCommandOutput(command: Exclude<CommandName, '/one-sound-many-ears'>, request: ListeningRequest): CommandOutput {
   const routerOutput = createRouteDraft({ ...request, command });
-  const routingPlan = command === '/route' || command === '/method' ? createRoutingPlan({ ...request, command }) : undefined;
+  const routingPlan = command === '/route' || command === '/method' || command === '/orchestrate' ? createRoutingPlan({ ...request, command }) : undefined;
   const modeChain = modesForCommand(command, routerOutput, request);
   const outputs = modeChain.map((mode) => createModeOutput(mode, request));
   const referenceMap = command === '/reference' || command === '/study' || command === '/method' ? createReferenceMap(request, outputs) : undefined;
   const claimSummary = outputs.length > 0
     ? summarizeClaims(outputs)
-    : command === '/route'
+    : command === '/route' || command === '/orchestrate'
       ? createRouteClaimSummary(request, routerOutput)
       : createReferenceClaimSummary(request, referenceMap);
   const risks = unique([
@@ -141,6 +141,8 @@ function modesForCommand(command: Exclude<CommandName, '/one-sound-many-ears'>, 
       return ['sovereign-listening'];
     case '/corpus':
       return ['corpus-listening', 'critical-political-listening', 'transductive-media-listening'];
+    case '/orchestrate':
+      return [];
   }
 }
 
@@ -853,6 +855,10 @@ function skillsForCommand(command: CommandName, modes: ListeningMode[]): SkillId
 function synthesize(command: CommandName, outputs: ListeningOutput[], request: ListeningRequest, referenceMap?: ReferenceMap): string {
   if (command === '/route') {
     return 'Router-only handoff produced a mode chain, evidence inventory, claim permissions, forbidden assumptions, and stop conditions. No listening mode was executed.';
+  }
+
+  if (command === '/orchestrate') {
+    return 'Orchestration planning pass produced a bounded routing plan, evidence inventory, and stop conditions. No listening mode was executed.';
   }
 
   if (command === '/reference') {

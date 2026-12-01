@@ -202,5 +202,17 @@
       "voice-speech-listening: Voice and speech terms require separation of vocal sound, transcript, identity, and model mediation.",
       "critical-political-listening: Selected as a balancing listening mode."
     ]
+  },
+  {
+    "name": "sentence negation",
+    "primary": "musical-aesthetic-listening",
+    "secondary": "voice-speech-listening",
+    "corrective": "acoulogical-object-listening",
+    "confidence": "low",
+    "route_reasoning": [
+      "musical-aesthetic-listening: Musical or aesthetic terms require rhythm, pitch, timbre, form, and genre caution.",
+      "voice-speech-listening: Voice and speech terms require separation of vocal sound, transcript, identity, and model mediation.",
+      "acoulogical-object-listening: General listening should first describe the auditum before source claims."
+    ]
   }
 ]

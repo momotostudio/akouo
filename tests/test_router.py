@@ -117,6 +117,49 @@ class AccountRouting(unittest.TestCase):
         generated = route_account("A melody.", generated=True)
         self.assertIn("generated", generated["heard_as"])
 
+    def test_sentence_boundary_resets_negation_scope(self):
+        account = route_account("No speech. Piano melody plays.")
+        self.assertEqual(account["primary"], "musical-aesthetic-listening")
+        self.assertIn("music", account["heard_as"])
+        self.assertNotIn("speech", account["heard_as"])
+        self.assertFalse(names_only_absences("No speech. Piano melody plays."))
+        semicolon = route_account("No voice; a bass drone.")
+        self.assertEqual(semicolon["primary"], "musical-aesthetic-listening")
+        self.assertNotIn("speech", semicolon["heard_as"])
+
+    def test_zero_match_non_empty_account_is_undetermined(self):
+        unmatched = route_account("Something faint and indistinct.")
+        self.assertEqual(unmatched["confidence"], "undetermined")
+        self.assertEqual(unmatched["heard_as"], ["unknown"])
+        self.assertEqual(unmatched["scores"], [])
+
+    def test_vococentrism_downgrades_high_confidence_to_medium(self):
+        from unittest.mock import patch
+
+        fake_rules = {
+            "modes": ["voice-speech-listening", "musical-aesthetic-listening", "signal-inspection-listening"],
+            "corrective_modes": ["signal-inspection-listening"],
+            "rules": [
+                {"mode": "voice-speech-listening", "weight": 10, "reason": "Voice.", "terms": ["voice"]},
+                {"mode": "musical-aesthetic-listening", "weight": 5, "reason": "Music.", "terms": ["melody"]},
+            ],
+        }
+        with patch("akouo_contract.router.rules", return_value=fake_rules):
+            got = route_account("A voice sings a melody.")
+        self.assertEqual(got["primary"], "musical-aesthetic-listening")
+        self.assertEqual(got["confidence"], "medium")
+        self.assertIn("does not capture", got["reasoning"])
+
+    def test_names_only_absences_evaluated_once_per_score(self):
+        from unittest.mock import patch
+
+        with patch("akouo_contract.router.names_only_absences", return_value=False) as spy:
+            route(prompt="A looped melody over a steady pulse", input_type="sound_prompt")
+            self.assertEqual(spy.call_count, 1)
+        with patch("akouo_contract.router.names_only_absences", return_value=False) as spy:
+            route_account("A looped melody over a steady pulse")
+            self.assertEqual(spy.call_count, 1)
+
     def test_the_alternative_reading_points_somewhere_not_yet_heard(self):
         music = route_account("A looped melody over a steady pulse.", heard={"acoulogical-object-listening"})
         self.assertNotIn("acoulogical-object-listening", music["alternative_reading"].split(":")[0])

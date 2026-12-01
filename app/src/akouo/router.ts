@@ -212,9 +212,12 @@ function stopConditionsForPlan(request: ListeningRequest, route: RouteRole, conf
 
 function scoreRoutes(request: ListeningRequest): RouteScore[] {
   const scores = listeningModes.map<RouteScore>((mode) => ({ mode, score: 0, reasons: [] }));
+  // A text that negates everything it names mentions its terms without naming anything: the
+  // term rules stay silent and the only-negations rule speaks. Compute once per request.
+  const onlyAbsences = namesOnlyAbsences(`${request.prompt ?? ''} ${request.objectName}`, everyTerm);
 
   for (const rule of routeRules) {
-    if (!ruleMatches(rule, request)) continue;
+    if (!ruleMatches(rule, request, onlyAbsences)) continue;
     const score = scores.find((item) => item.mode === rule.mode);
     if (!score) continue;
     score.score += rule.weight;
@@ -245,12 +248,9 @@ function routeForScores(scores: RouteScore[]): RouteRole {
   };
 }
 
-function ruleMatches(rule: RouteRule, request: ListeningRequest): boolean {
+function ruleMatches(rule: RouteRule, request: ListeningRequest, onlyAbsences: boolean): boolean {
   const commandMatch = rule.commands?.includes(request.command as CommandName) ?? false;
   const inputMatch = rule.inputTypes?.includes(request.inputType) ?? false;
-  // A text that negates everything it names mentions its terms without naming anything: the
-  // term rules stay silent and the only-negations rule speaks.
-  const onlyAbsences = namesOnlyAbsences(`${request.prompt ?? ''} ${request.objectName}`, everyTerm);
   const termMatch = rule.terms && !onlyAbsences ? hasAny(request, rule.terms) : false;
   const absenceMatch = rule.when === 'only_negations' && onlyAbsences;
   return commandMatch || inputMatch || termMatch || absenceMatch;
