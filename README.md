@@ -14,22 +14,19 @@ This public release contains the portable AKOÚŌ skills, router, command defini
 
 Official public repository: <https://github.com/sonicfieldlabs/akouo>. Current source contract: `v0.10`.
 
-The `akouo-contract` Python distribution packages this repository's canonical
-skills, commands, presets, schemas, and manifest for Oída and other local
-agent hosts. The latest public package is `0.13.1` (GitHub release `akouo-contract-v0.13.1`,
-14 November 2026, as a wheel and a source archive; not on PyPI). It carries the listening router as code since `0.13.0`
-(`akouo_contract.router`: the reference heuristic with parity to the reference app, and account
-routing for re-listening), now with a reading for steady noise and for an account made only of
-negations, with the existing `akouo/v0.10` default and an opt-in representation route. No skill fork is created inside a host
+The `akouo-contract` Python distribution (`0.13.2`; reference app `0.9.3`; see
+[CHANGELOG.md](CHANGELOG.md) for release history) packages this repository's
+canonical skills, commands, presets, schemas, and manifest for Oída and other
+local agent hosts as a GitHub wheel and source archive (not on PyPI). It carries
+the listening router as code (`akouo_contract.router`: the reference heuristic
+with parity to the TypeScript reference app, sentence-aware negation handling,
+and account routing for re-listening) alongside the `akouo/v0.10` default and
+opt-in representation routing. No skill fork is created inside a host
 application.
 
-In maintained guides, “unreleased” Python helpers have been in the contract since
-0.12.1 (tag `akouo-contract-v0.12.1`, 14 October 2026); the word refers to
-registry delivery, which has not happened, and is not a loaded-owner
-qualification. A draft contract's opt-in status is separate from package
-delivery. The package version, the default protocol `akouo/v0.10` and Oída's retained
-`akouo/v0.9` host profile are distinct bindings; hosts must name the profile they
-actually implement rather than renumber it from the installed package.
+The package version, the default protocol `akouo/v0.10`, and Oída's retained
+`akouo/v0.9` host profile are distinct bindings; hosts must name the profile
+they actually implement rather than renumber it from the installed package.
 
 ## Primary representations and textual sounding
 
