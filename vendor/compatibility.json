@@ -3,12 +3,12 @@
   "packages": [
     {
       "distribution": "akousma",
-      "version": "0.11.1",
-      "wheel": "vendor/akousma-0.11.1-py3-none-any.whl",
-      "sha256": "95316708691bbde33b2a33a35cf92ce5c883f986b155c02e4f03b076dfca7174",
+      "version": "0.11.2",
+      "wheel": "vendor/akousma-0.11.2-py3-none-any.whl",
+      "sha256": "8496f54976408139a5e90bfba4ecfff3732795340925605f228bdc0d99e16b9f",
       "source_repository": "earworm",
-      "base_commit": "51a7f9176f77b831b1badf34c6e5c8c6360b627c",
-      "build_state": "Built from committed earworm v0.9.1 (py-akousma 0.11.1) at base_commit (clean worktree); registry publication remains separate.",
+      "base_commit": "9acdb0c66c633289c32191a2cfd083459cfd6b6d",
+      "build_state": "Built from committed earworm akousma-v0.11.2 (py-akousma 0.11.2) at base_commit (clean worktree); registry publication remains separate.",
       "published": false
     }
   ]
